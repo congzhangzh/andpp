@@ -1,6 +1,10 @@
 import fire
 import os
+import time
 from scapy.all import sniff, sendp, Ether, IPv6, ICMPv6ND_NS, ICMPv6ND_NA, ICMPv6NDOptDstLLAddr, get_if_hwaddr
+
+# pause before listening again after the socket failed
+RETRY_SECONDS=5
 
 ns_counter=0
 def dump_nd_so(x):
@@ -29,10 +33,22 @@ def is_expected_nd_ad(x, expected_prefix):
 
 def main(outer_iface, proxy_net_prefix):
     outer_ether_addr=get_if_hwaddr(outer_iface)
-    sniff(filter='icmp6',
-          lfilter= lambda x: is_expected_nd_so(x, proxy_net_prefix) if ICMPv6ND_NS in x else is_expected_nd_ad(x, proxy_net_prefix) if ICMPv6ND_NA in x else False,
-          prn= lambda x: (dump_nd_so(x),send_nd_ad_for(x, outer_ether_addr))[0] if ICMPv6ND_NS in x else dump_nd_ad(x),
-          iface=outer_iface)
+    while True:
+        try:
+            # store=False: the default keeps every packet in memory for ever.
+            # chainCC=True: Ctrl+C ends the program, not only this round.
+            sniff(filter='icmp6',
+                  lfilter= lambda x: is_expected_nd_so(x, proxy_net_prefix) if ICMPv6ND_NS in x else is_expected_nd_ad(x, proxy_net_prefix) if ICMPv6ND_NA in x else False,
+                  prn= lambda x: (dump_nd_so(x),send_nd_ad_for(x, outer_ether_addr))[0] if ICMPv6ND_NS in x else dump_nd_ad(x),
+                  iface=outer_iface,
+                  store=False,
+                  chainCC=True)
+            reason = "the socket was closed"
+        except OSError as ex:
+            reason = ex
+        # sniff() ends when its socket fails, e.g. after the link was down for a moment.
+        print(f"Listening on {outer_iface} ended ({reason}); starting again in {RETRY_SECONDS} s", flush=True)
+        time.sleep(RETRY_SECONDS)
 
 if __name__ == '__main__':
     fire.Fire(main)
