@@ -40,23 +40,10 @@ outer_iface:
     ip link
 ```
 
-outer_ether_addr:
-
-    The Ethernet address for the outer interface (e.g., xx:xx:xx:xx:xx:xx).
-```bash
-    ip link
-```
-
-router_ether_addr: 
-
-    The Ethernet address for the router (e.g., xx:xx:xx:xx:xx:xx).
-
-```bash
-    sudo ip -6 nei|grep router
-```
-
 proxy_net_prefix: 
 
-    The proxy network prefix (e.g., xxxx:xxx:xxx:xxx:). 
-    
-    This should get from you ISP!
+    How the addresses to answer for begin (e.g., 2001:db8:1:2:). You get it from your ISP.
+
+    It is compared as plain text: write 2001:db8:1:2: and not 2001:db8:1:2::/64, which matches nothing.
+
+The same text is in `python3 andpp.py --help`. The Ethernet addresses are found by the script itself.

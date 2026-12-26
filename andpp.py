@@ -32,6 +32,17 @@ def is_expected_nd_ad(x, expected_prefix):
     return x[ICMPv6ND_NA].tgt.startswith(expected_prefix)
 
 def main(outer_iface, proxy_net_prefix):
+    """Answer IPv6 neighbour solicitations for a prefix, so the router sends its traffic to this machine.
+
+    Runs until it is stopped, and needs root. Example:
+    sudo python3 andpp.py eth0 2001:db8:1:2:
+
+    The prefix is compared as plain text: write 2001:db8:1:2: and not 2001:db8:1:2::/64, which matches nothing.
+
+    Args:
+        outer_iface: The interface that faces the router, e.g. eth0 (see: ip link).
+        proxy_net_prefix: How the addresses to answer for begin, e.g. 2001:db8:1:2:
+    """
     outer_ether_addr=get_if_hwaddr(outer_iface)
     while True:
         try:
